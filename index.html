@@ -659,7 +659,7 @@ var CAR_DEFS={
  "Obr. Ludmilla":{top:{name:"SUV grafite (dobro da altura)",style:"suvTall",color:"#3a3f47"},
    funny:{name:"Castelo de princesa",style:"castle",color:"#f7a8c4"}},
  "Marcelo":{top:{name:"Bugatti Chiron",style:"bugatti"},
-   funny:{name:"Carro cartoon de corações",style:"cartoon"}},
+   funny:{name:"Geladeira",style:"fridge"}},
  "Lucas Emanuel":{top:{name:"Porsche Taycan",style:"taycan"},
    funny:{name:"Disco voador",style:"ufo"}},
  "Giovanna":{top:{name:"Mini Cooper JCW",style:"mini"},
@@ -669,7 +669,7 @@ var CAR_DEFS={
  "Paulo Alexandre":{top:{name:"Dodge Charger elétrico",style:"charger"},
    funny:{name:"Abóbora de Halloween",style:"pumpkin"}},
  "Milena":{top:{name:"Ferrari Roma",style:"roma"},
-   funny:{name:"Geladeira",style:"fridge"}},
+   funny:{name:"Carro cartoon de corações",style:"cartoon"}},
  "Luis Henrique":{top:{name:"Hummer elétrico",style:"hummer"},
    funny:{name:"Hambúrguer",style:"burger"}},
  "Isabela":{top:{name:"Mercedes conversível",style:"mercCabrio"},
@@ -4463,7 +4463,7 @@ function animate(ts){
    ICE: STUNs do Google/Cloudflare + TURN público do OpenRelay
    (openrelay.metered.ca, credenciais públicas do projeto) como último
    recurso para redes móveis/CGNAT que bloqueiam conexão direta. */
-var NET_PROTO=4; /* v4: cada jogador tem tipo de carro (PADRÃO/TOP/ENGRAÇADO) sincronizado — página antiga em cache recebe aviso para recarregar */
+var NET_PROTO=5; /* v5: engraçados do Marcelo (geladeira) e da Milena (cartoon de corações) trocados — página antiga em cache recebe aviso para recarregar */
 var NET_ITEM_KEYS=["turbo","shield","shot","oil","shock","hook"];
 var NET_ICE=[
   {urls:"stun:stun.l.google.com:19302"},
