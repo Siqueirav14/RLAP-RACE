@@ -296,7 +296,7 @@ table.results td.pts{font-family:Orbitron,sans-serif;color:var(--green);white-sp
   <div style="margin:auto 0">
     <h1 class="logo"><span class="a">RLAP</span> <span class="b">RACE</span></h1>
     <div class="checker" style="width:min(560px,92vw)"></div>
-    <p class="tagline">Corrida 3D com 23 personagens — obreiros, discipuladores e líderes. Até 20 corredores por corrida, carros iguais mudando só a cor: nenhuma cor se repete.</p>
+    <p class="tagline">Corrida 3D com 23 personagens — obreiros, discipuladores e líderes e kids. Até 20 corredores por corrida, carros iguais mudando só a cor: nenhuma cor se repete.</p>
     <div class="menu-col">
       <button class="btn primary" id="btnLocal">JOGAR LOCAL<small>Você contra bots · 2 a 20 corredores</small></button>
       <button class="btn" id="btnChamp" style="background:linear-gradient(180deg,#7b3ff2,#4a1d9e);color:#fff;border-color:#b794ff">🏆 CAMPEONATO<small>6 fases, um mapa por fase · pontos por posição · escolha LOCAL ou ONLINE</small></button>
@@ -345,7 +345,7 @@ table.results td.pts{font-family:Orbitron,sans-serif;color:var(--green);white-sp
     <div class="panel">
       <p class="sec-title">PERSONAGENS · COR EXCLUSIVA DE CADA UM</p>
       <div class="char-groups" id="charGrid"></div>
-      <p class="note" style="margin:12px 0 0">São <b>23 personagens</b> agrupados por classificação — obreiros, discipuladores e líderes. A corrida tem de 2 a 20 corredores, sem repetir personagem nem cor. O carro é o mesmo modelo para todos — só a cor muda. Velocidade e força variam no máximo 5% e 10% entre o menor e o maior piloto.</p>
+      <p class="note" style="margin:12px 0 0">São <b>23 personagens</b> agrupados por classificação — obreiros, discipuladores e líderes e kids. A corrida tem de 2 a 20 corredores, sem repetir personagem nem cor. O carro é o mesmo modelo para todos — só a cor muda. Velocidade e força variam no máximo 5% e 10% entre o menor e o maior piloto.</p>
     </div>
     <div class="panel cfg">
       <p class="sec-title">CONFIGURAÇÃO DA CORRIDA</p>
@@ -573,7 +573,7 @@ function extraMul(h,w){var t=0.29*((h-1.55)/0.30)+0.71*((w-45)/55);t=Math.max(0,
 var GROUPS=[
  {id:"obreiro",     title:"OBREIROS",       label:"OBREIRO"},
  {id:"discipulador",title:"DISCIPULADORES", label:"DISCIPULADOR"},
- {id:"lider",       title:"LÍDERES",        label:"LÍDER"}
+ {id:"lider",       title:"LÍDERES E KIDS", label:"LÍDER"}
 ];
 function groupLabel(cls){
   for(var i=0;i<GROUPS.length;i++)if(GROUPS[i].id===cls)return GROUPS[i].label;
