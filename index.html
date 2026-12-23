@@ -621,7 +621,7 @@ table.results td.pts{font-family:Orbitron,sans-serif;color:var(--green);white-sp
     </div>
     <div class="checker"></div>
     <p class="note" style="font-size:16px;color:var(--ink)">
-      <b>Itens:</b> ⚡ turbo · 🛡 escudo · 🎯 projétil que gira o adversário · 🛢 óleo que faz escorregar · 🌩 <b>choque</b>: seu carro fica eletrocutado por alguns segundos e quem encostar em você fica <b>paralisado por 2 segundos</b> · 🪝 <b>gancho</b>: joga para a frente e, se acertar, <b>puxa o adversário para trás</b> · 🦘 <b>pulo</b>: o carro pula <b>3 carros de altura</b> — dá para cortar caminho pulando por cima das barricadas numa curva e até voar para a <b>área central</b> ou para <b>fora da pista</b>: quem decide é o pouso. Se pisar no <b>chão fora do asfalto</b> (área central ou área de fora), você volta exatamente para onde tentou pular, parado por 1 segundo (e perde o poder). Mas se só raspar nas <b>barricadas</b> no voo e pousar no <b>chão da pista</b>, nada acontece — a corrida continua normalmente. O escudo bloqueia choque e gancho. Quando um poder seu acerta alguém — ou o de alguém acerta você — o jogo avisa na tela quem foi. As caixas ficam <b>lado a lado em 5 fileiras por volta</b> — uma a cada 20% da pista, cobrindo a largura dela. Passe por uma para pegar o poder.
+      <b>Itens:</b> ⚡ turbo · 🛡 escudo · 🎯 projétil que gira o adversário · 🛢 óleo que faz escorregar · 🌩 <b>choque</b>: seu carro fica eletrocutado por alguns segundos e quem encostar em você fica <b>paralisado por 2 segundos</b> · 🪝 <b>gancho</b>: joga para a frente e, se acertar, <b>puxa o adversário para trás</b> · 🦘 <b>pulo</b>: o carro pula <b>3 carros de altura</b> e o volante continua virando no ar — dá para <b>atravessar as barricadas laterais</b> pulando, cortar caminho numa curva e até voar para a <b>área central</b> ou para <b>fora da pista</b>: quem decide é o pouso. Se pisar no <b>chão fora do asfalto</b> (área central ou área de fora), você volta exatamente para onde tentou pular, parado por 1 segundo (e perde o poder). Mas se só raspar nas <b>barricadas</b> no voo e pousar no <b>chão da pista</b>, nada acontece — a corrida continua normalmente. O escudo bloqueia choque e gancho. Quando um poder seu acerta alguém — ou o de alguém acerta você — o jogo avisa na tela quem foi. As caixas ficam <b>lado a lado em 5 fileiras por volta</b> — uma a cada 20% da pista, cobrindo a largura dela. Passe por uma para pegar o poder.
       Quem está atrás recebe itens melhores.<br><br>
       <b>Contato e obstáculos:</b> os carros são sólidos — encostou, empurra. Desvie dos <b>postes</b> e das <b>pilhas de pneus</b> (batida tira velocidade e joga o carro para fora) e dos <b>buracos</b> no asfalto, que fazem o carro tremer, perder velocidade e direção por um instante. Sempre existe passagem: nenhum obstáculo fecha a pista inteira.<br><br>
       <b>Bots e vácuo:</b> os bots correm <b>7% acima do teto do personagem</b> no Fácil, no Normal e no Difícil — e <b>8,5% acima no 🔥 Extremo</b> (o seu carro não muda em nenhum nível), aceleram ao máximo, buscam as caixas de poder e usam os itens — turbo na reta, escudo sob ameaça, projétil em quem vai à frente e óleo em quem vem colado atrás. O que muda é a pilotagem: no <b>Fácil</b> eles freiam mais cedo nas curvas, erram de vez em quando e demoram a usar o poder; no <b>Normal</b> correm forte e desviam da maioria das armadilhas; no <b>Difícil</b> pilotam no limite — linha de corrida, frenagem tardia, drift com turbo, ultrapassagem e poder usado na hora certa; no <b>🔥 Extremo</b> eles cortam pelo menor caminho possível, tangenciando as curvas por dentro, sempre acelerando ou fazendo drift nas curvas necessárias — só freiam no limite físico da curva. Andar colado atrás de outro carro dá <b>vácuo</b>: um empurrão extra para passar na reta (vale para você também).<br><br>
@@ -1644,6 +1644,12 @@ function currentBotSpeedMult(){
 var PACE=BASE_TOP/46;
 var ACCEL=23, BRAKE_FORCE=36, REVERSE_ACCEL=13, REVERSE_TOP=13;
 var GRIP=7.5, DRIFT_GRIP=2.0, HOLE_GRIP=2.4, TURN_RATE=1.55;
+/* PULO: altura de 3 carros (jumpPeak=3x modelH) e voo de 1,45s — tempo
+   suficiente p/ atravessar as barricadas laterais e alcançar a área
+   central ou a de fora mesmo partindo do meio da pista larga (half 30)
+   em velocidade de corrida, virando no ar. Com 1,15s e controle aéreo
+   fraco o carro pousava ainda no asfalto e batia na barricada no chão. */
+var JUMP_DUR=1.45;
 var AI_ALAT=45;             // aceleração lateral de referência das curvas (bots)
 var DRAG_RATE=0.062;        // ~ -ln(0.94): arrasto longitudinal
 function $(id){return document.getElementById(id);}
@@ -3302,7 +3308,7 @@ function newRacerState(slot,charId,nick,isBot,peerId,disconnected,carType){
     bumpT:0,holeT:0,holeCd:0,hitCd:0,stuckT:0,recoverT:0,recoverSteer:1,
     arc:0,lastIdx:0,lat:0,crossedStart:false,lapsDone:0,nextCp:1,totalProg:0,rank:slot+1,
     item:null,itemDelay:0,boostT:0,shieldT:0,spinT:0,slipT:0,shockT:0,paralyzeT:0,pullT:0,pullOwner:-1,
-    jumpT:0,jumpDur:1.15,jumpPeak:3.9,airY:0,airPitch:0,jumpFrom:null,jumpResetT:0,
+    jumpT:0,jumpDur:JUMP_DUR,jumpPeak:3.9,airY:0,airPitch:0,jumpFrom:null,jumpResetT:0,
     driftCharge:0,drifting:false,wasDrift:false,
     finished:false,finishTime:null,ai:null,drafting:false,
     input:{steer:0,gas:0,brake:0,drift:false,itemSeq:0},
@@ -3890,7 +3896,7 @@ function useItem(r){
     /* PULO: pico de 3x a altura do carro, mantendo velocidade e direção;
        guarda de onde pulou p/ voltar se cair fora da pista */
     var modelH=(r.mesh&&r.mesh.userData.modelH)||1.31;
-    r.jumpDur=1.15;r.jumpT=r.jumpDur;r.jumpPeak=3*modelH;
+    r.jumpDur=JUMP_DUR;r.jumpT=r.jumpDur;r.jumpPeak=3*modelH;
     r.jumpFrom={x:r.pos.x,z:r.pos.z,heading:r.heading,vx:r.vx,vz:r.vz,idx:r.lastIdx};
     r.drifting=false;r.driftCharge=0;r.wasDrift=false;
     if(mine){AudioSys.tone(280,0.4,"sine",0.16,920);toast("🦘 PULO!");}
@@ -4190,13 +4196,24 @@ function stepRacer(r,dt){
   else{
     var steer=clamp(inp.steer||0,-1,1);
     r.steerVis=lerp(r.steerVis,steer,Math.min(1,dt*10));
-    var airborne=r.jumpT>0; // no ar: controle bem reduzido
+    var airborne=r.jumpT>0;
     var speedFactor=clamp(Math.abs(r.speed)/(13*PACE),0,1)*(1-clamp(Math.abs(r.speed)/top,0,1)*0.42);
     var wantDrift=!airborne&&!!inp.drift&&Math.abs(steer)>0.25&&r.speed>16*PACE;
     r.drifting=wantDrift;
-    var turnRate=TURN_RATE*botMult*speedFactor*(wantDrift?1.75:1)*(r.holeT>0?0.5:1)*(airborne?0.35:1);
-    r.heading-=steer*turnRate*dt*(r.speed<0?-1:1);
-    r.heading+=r.yawVel*dt;
+    /* NO AR o volante vira o carro de verdade (não é controle reduzido):
+       o heading gira e o vetor velocidade gira junto, sem a aderência
+       do chão apagar o deslize. É o que permite atravessar as
+       barricadas laterais pulando e alcançar a área central ou a de
+       fora — antes o carro mal virava no voo, pousava no asfalto e a
+       barricada o segurava no chão. */
+    var turnRate=TURN_RATE*botMult*speedFactor*(wantDrift?1.75:1)*(r.holeT>0&&!airborne?0.5:1)*(airborne?1.05:1);
+    var headDelta=-steer*turnRate*dt*(r.speed<0?-1:1)+r.yawVel*dt;
+    r.heading+=headDelta;
+    if(airborne){
+      var cosD=Math.cos(headDelta),sinD=Math.sin(headDelta);
+      var nvx=r.vx*cosD+r.vz*sinD,nvz=r.vz*cosD-r.vx*sinD;
+      r.vx=nvx;r.vz=nvz;
+    }
     r.yawVel*=Math.pow(0.1,dt);
     if(wantDrift){r.driftCharge=Math.min(1.6,r.driftCharge+dt);}
     else{
@@ -4219,7 +4236,7 @@ function stepRacer(r,dt){
     }
     if(gasIn<=0&&brakeIn<=0&&r.jumpT<=0)fwd*=Math.pow(0.55,dt);
     fwd*=Math.pow(r.jumpT>0?0.985:(wantDrift?0.86:0.94),dt); // arrasto (drift segura mais; no ar, quase nada)
-    var grip=(wantDrift?DRIFT_GRIP:(r.holeT>0?HOLE_GRIP:GRIP))*botMult;
+    var grip=airborne?0:(wantDrift?DRIFT_GRIP:(r.holeT>0?HOLE_GRIP:GRIP))*botMult; // no ar não há aderência p/ apagar o deslize
     lat*=Math.exp(-grip*dt);
     fwd=clamp(fwd,-REVERSE_TOP,top+6);
     if(r.boostT<=0&&fwd>top)fwd=Math.max(top,fwd-26*PACE*botMult*dt);
@@ -4289,7 +4306,7 @@ function collideCars(visualOnly){
   var rs=Race.racers;
   for(var i=0;i<rs.length;i++)for(var j=i+1;j<rs.length;j++){
     var a=rs[i],b=rs[j];
-    if((a.airY||0)>1.1||(b.airY||0)>1.1)continue; // pulo passa por cima
+    if(a.jumpT>0||b.jumpT>0||(a.airY||0)>0.02||(b.airY||0)>0.02)continue; // pulo passa por cima, do início ao fim do voo
     var dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z;
     if(dx*dx+dz*dz>30)continue; // longe demais p/ encostar
     if(!visualOnly&&Race.phase==="racing"&&dx*dx+dz*dz<24){
@@ -5393,7 +5410,7 @@ function animate(ts){
    ICE: STUNs do Google/Cloudflare + TURN público do OpenRelay
    (openrelay.metered.ca, credenciais públicas do projeto) como último
    recurso para redes móveis/CGNAT que bloqueiam conexão direta. */
-var NET_PROTO=8; /* v8: bots do Extremo a +8,5% e regra do PULO pelo pouso (voo livre sobre as barricadas; só volta se pousar no chão fora do asfalto) — página antiga em cache recebe aviso para recarregar */
+var NET_PROTO=9; /* v9: PULO atravessa as barricadas laterais (controle aéreo que vira carro+velocidade, voo de 1,45s) e snapshot com flags de voo/retorno p/ o convidado ver a travessia e a volta à origem sem deslizar — página antiga em cache recebe aviso para recarregar */
 var NET_ITEM_KEYS=["turbo","shield","shot","oil","shock","hook","jump"];
 var NET_ICE=[
   {urls:"stun:stun.l.google.com:19302"},
@@ -5964,7 +5981,7 @@ var Net={
       r.paralyzeT=s.paralyzeT||0;r.pullT=s.pullT||0;
       r.pullOwner=(typeof s.pullOwner==="number")?s.pullOwner:-1;
       r.driftCharge=s.driftCharge||0;r.drifting=!!s.drifting;r.wasDrift=!!s.wasDrift;
-      r.jumpT=s.jumpT||0;r.jumpDur=s.jumpDur||1.15;r.jumpPeak=s.jumpPeak||3.9;
+      r.jumpT=s.jumpT||0;r.jumpDur=s.jumpDur||JUMP_DUR;r.jumpPeak=s.jumpPeak||3.9;
       r.airY=s.airY||0;r.airPitch=0;r.jumpFrom=s.jumpFrom||null;
       r.jumpResetT=s.jumpResetT||0;
       r.bumpT=s.bumpT||0;r.holeT=s.holeT||0;r.finished=!!s.finished;
@@ -6652,7 +6669,7 @@ var Net={
         var flags=(r.boostT>0?1:0)|(r.shieldT>0?2:0)|(r.finished?4:0)|
           (r.isBot?8:0)|(r.disconnected?16:0)|(r.shockT>0?32:0)|
           (r.paralyzeT>0?64:0)|(r.pullT>0?128:0)|(r.bumpT>0?256:0)|
-          (r.holeT>0?512:0);
+          (r.holeT>0?512:0)|(r.jumpResetT>0?1024:0)|(r.jumpT>0?2048:0);
         return[r2(r.pos.x),r2(r.pos.z),Math.round(r.heading*1000)/1000,
           r2(r.vx),r2(r.vz),Math.round(r.speed*10)/10,r.lapsDone,r.rank,
           r.item?NET_ITEM_KEYS.indexOf(r.item)+1:0,flags,r2(r.steerVis),r2(r.airY||0)];
@@ -6702,7 +6719,12 @@ var Net={
       var px=lerp(sa[0],sb[0],alpha),pz=lerp(sa[1],sb[1],alpha);
       var ph=sa[2]+angDiff(sb[2],sa[2])*alpha;
       var disc=!!(s[9]&16);
-      if(extra>0&&!disc){px+=s[3]*extra;pz+=s[4]*extra;}
+      /* pousou fora da pista e voltou p/ a origem do pulo: o convidado
+         NÃO interpola o caminho de volta (deslizaria atravessando a
+         barricada no chão) — aparece direto no ponto de onde pulou */
+      var resetSnap=!!(sb[9]&1024)&&!(sa[9]&1024);
+      if(resetSnap){px=sb[0];pz=sb[1];ph=sb[2];}
+      else if(extra>0&&!disc){px+=s[3]*extra;pz+=s[4]*extra;}
       r.pos.x=px;r.pos.z=pz;r.heading=ph;r.speed=disc?0:s[5];
       r.vx=disc?0:(s[3]||0);r.vz=disc?0:(s[4]||0);
       r.lapsDone=s[6];r.rank=s[7];
@@ -6716,7 +6738,14 @@ var Net={
       if(wasBot!==r.isBot)refreshCarTag(r,true);
       if(wasDisc!==r.disconnected&&Net.started)
         toast(r.nick+(r.disconnected?" perdeu a conexão — carro parado.":" voltou!"));
-      r.steerVis=s[10]||0;r.airY=s[11]||0;
+      r.steerVis=s[10]||0;
+      /* altura interpolada junto com a posição: com a altura do snapshot
+         mais novo, o convidado "pousava" (airY 0) ainda com a posição
+         interpolada fora da pista e a barricada visual o empurrava de
+         volta p/ dentro no meio da travessia */
+      r.airY=resetSnap?0:(extra>0?(s[11]||0):lerp(sa[11]||0,sb[11]||0,alpha));
+      r.jumpT=((sb[9]&2048)&&!resetSnap)?0.5:0;
+      r.jumpResetT=(sb[9]&1024)?0.5:0; // sincronizado com a posição renderizada, não com o snapshot mais novo
       nearestOnTrack(r);
       r.totalProg=r.lapsDone*Track.length+(r.crossedStart?r.arc:r.arc-Track.length);
     });
