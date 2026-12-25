@@ -1884,12 +1884,41 @@ function orderGridBySpeed(assignments){
 }
 
 /* ================= ÁUDIO ================= */
-var AudioSys={ctx:null,on:true,engine:null,engineGain:null,
- unlock:function(){if(this.ctx){if(this.ctx.state==="suspended")this.ctx.resume();
-   if(window.Music)Music.kick();return;}
-  try{this.ctx=new(window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
-  this.master=this.ctx.createGain();this.master.gain.value=this.on?0.9:0;this.master.connect(this.ctx.destination);
-  if(window.Music)Music.kick();},
+var AudioSys={ctx:null,on:true,engine:null,engineGain:null,_silentEl:null,
+ /* iPhone/iPad: o Safari só libera o WebAudio num gesto "de verdade"
+    (touchend/click) e ainda silencia tudo se a chavinha lateral estiver
+    no silencioso. Para sair som: (1) pedimos a sessão de áudio como
+    "playback", (2) tocamos um loop HTML5 silencioso, que muda a sessão
+    do iOS para reprodução e ignora a chavinha, e (3) criamos/retomamos
+    o AudioContext no gesto, com um buffer mudo de destrave. */
+ _isIOS:function(){return /iPhone|iPad|iPod/.test(navigator.userAgent)||
+   (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);},
+ _keepSessionAlive:function(){
+  try{if(navigator.audioSession)navigator.audioSession.type="playback";}catch(e){}
+  if(!this._isIOS())return;
+  if(!this._silentEl){
+   var a=document.createElement("audio");
+   a.src="data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+   a.loop=true;a.preload="auto";
+   a.setAttribute("playsinline","");a.setAttribute("webkit-playsinline","");
+   this._silentEl=a;}
+  if(this._silentEl.paused){
+   var pr=this._silentEl.play();if(pr&&pr.catch)pr.catch(function(){});}},
+ unlock:function(){
+  this._keepSessionAlive();
+  if(!this.ctx){
+   try{this.ctx=new(window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
+   this.master=this.ctx.createGain();this.master.gain.value=this.on?0.9:0;
+   this.master.connect(this.ctx.destination);
+   var self=this;
+   this.ctx.onstatechange=function(){
+    if(self.ctx&&self.ctx.state==="running"&&window.Music)window.Music.kick();};}
+  if(this.ctx.state!=="running"){
+   var pr2=this.ctx.resume();if(pr2&&pr2.catch)pr2.catch(function(){});}
+  try{var b=this.ctx.createBuffer(1,1,this.ctx.sampleRate);
+   var src=this.ctx.createBufferSource();src.buffer=b;
+   src.connect(this.ctx.destination);src.start(0);}catch(e){}
+  if(window.Music)window.Music.kick();},
  tone:function(f,dur,type,vol,slide){if(!this.ctx||!this.on)return;var t=this.ctx.currentTime;
   var o=this.ctx.createOscillator(),g=this.ctx.createGain();o.type=type||"sine";o.frequency.setValueAtTime(f,t);
   if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,slide),t+dur);
@@ -2105,8 +2134,16 @@ var Music={
   hat:function(t,accent){this.noiseHit(t,accent?0.05:0.03,"highpass",7500,accent?0.06:0.038);}
 };
 window.Music=Music;
-document.addEventListener("pointerdown",function(){AudioSys.unlock();},{passive:true});
+/* touchend/click são os gestos que o iOS aceita para liberar o som;
+   pointerdown/touchstart adiantam a criação do contexto. Ao voltar
+   para a aba/app, tentamos retomar (o iOS suspende ao sair). */
+["pointerdown","touchstart","touchend","click"].forEach(function(ev){
+ document.addEventListener(ev,function(){AudioSys.unlock();},{passive:true});});
 document.addEventListener("keydown",function(){AudioSys.unlock();});
+document.addEventListener("visibilitychange",function(){
+ if(!document.hidden)AudioSys.unlock();});
+window.addEventListener("pageshow",function(){AudioSys.unlock();});
+window.addEventListener("focus",function(){AudioSys.unlock();});
 
 /* ================= THREE / CENA ================= */
 var renderer,scene,camera,clock;
